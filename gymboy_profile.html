@@ -1,0 +1,356 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gym Boy — Animated Profile & Routine</title>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+  <!-- GSAP for animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <style>
+    :root{--bg:#071022;--card:#081225;--accent:#ff6b6b;--muted:#98a6b3;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#061021 0%, #071422 70%);color:#e6eef6;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;min-height:100vh;-webkit-font-smoothing:antialiased}/* Headings use Montserrat for a stronger gym look */
+h1,h2,h3{font-family:Montserrat,Inter,system-ui;font-weight:700}
+
+header{padding:18px 20px;display:flex;align-items:center;gap:14px}
+.logo{display:flex;gap:12px;align-items:center}
+.brand{font-weight:800;font-size:20px}
+.hero{display:grid;grid-template-columns:1fr 420px;gap:28px;padding:18px}
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));border-radius:14px;padding:18px;box-shadow:0 8px 40px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+.intro h1{margin:0;font-size:30px}
+.intro p{color:var(--muted);margin-top:6px}
+.controls{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+button{background:var(--accent);border:none;padding:10px 12px;border-radius:10px;color:#071422;font-weight:700;cursor:pointer}
+.profile{display:flex;flex-direction:column;align-items:center;gap:12px}
+.avatar{width:160px;height:160px;border-radius:18px;background:linear-gradient(135deg,#07121a,#0a1824);display:grid;place-items:center;overflow:hidden;border:3px solid rgba(255,255,255,0.04)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.name{font-weight:700;font-size:18px}
+.editable{background:var(--glass);padding:10px;border-radius:10px;width:100%;outline:none}
+
+/* animated dumbbell + plates */
+.equip-wrap{display:flex;gap:18px;justify-content:center;align-items:center;padding:18px}
+svg{width:140px;height:90px}
+
+/* layout for sections */
+main{padding:18px;display:grid;grid-template-columns:1fr 380px;gap:18px}
+section h2{margin:0 0 10px 0}
+.routine .day{margin-bottom:12px;opacity:0;transform:translateX(-12px)}
+.checkin{display:flex;flex-direction:column;gap:8px}
+input,textarea,select{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+.history{max-height:240px;overflow:auto}
+footer{padding:18px;text-align:center;color:var(--muted)}
+
+/* subtle glass hover */
+.card:hover{transform:translateY(-4px);transition:transform .25s ease}
+
+/* small screens */
+@media (max-width:980px){.hero{grid-template-columns:1fr}.main{grid-template-columns:1fr}}
+
+/* respect reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div style="width:46px;height:46px;border-radius:12px;background:linear-gradient(90deg,var(--accent),#ff9a6b);display:grid;place-items:center;font-weight:900;color:#071422">GB</div>
+      <div>
+        <div class="brand">Gym Boy</div>
+        <div style="font-size:12px;color:var(--muted)">Animated profile & routine</div>
+      </div>
+    </div>
+  </header>  <div class="hero">
+    <div class="card intro">
+      <h1 contenteditable="true" class="editable" id="title">Hey, Main Gym Boy — FAIBA</h1>
+      <p contenteditable="true" class="editable" id="subtitle">Add your slogan or short bio here. Click and type to edit.</p><div class="controls">
+    <label style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.03);padding:8px;border-radius:8px;cursor:pointer">
+      <input id="photoInput" type="file" accept="image/*" style="display:none" /> Upload Photo
+    </label>
+    <button id="downloadBtn">Export Page (Save HTML)</button>
+  </div>
+
+  <div style="margin-top:18px">
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div class="card profile" style="flex:1;min-width:220px">
+        <div class="avatar" id="avatarPlaceholder">
+          <img id="avatarImg" src="" alt="avatar" style="display:none" />
+          <div id="avatarInit" style="text-align:center;color:var(--muted);">Upload a photo</div>
+        </div>
+        <div class="name editable" contenteditable="true" id="yourName">FAIBA</div>
+        <div style="font-size:13px;color:var(--muted)" contenteditable="true" id="shortBio">Gym enthusiast • Strength training • Diet focused</div>
+      </div>
+
+      <div class="card" style="flex:1;min-width:220px">
+        <h3 style="margin-top:0">Quick Actions</h3>
+        <button id="playAnims">Play Animations</button>
+        <button id="pauseAnims">Pause Animations</button>
+        <button id="clearData">Clear Local Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Animated Equipment</h2>
+  <div class="equip-wrap">
+    <!-- Dumbbell SVG with plates group -->
+    <svg id="dumbbell" viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(20,20)">
+        <rect x="0" y="36" width="160" height="18" rx="6" fill="#0b1220" stroke="#1b2430" stroke-width="2" />
+        <g id="leftPlates" transform="translate(-22,18)">
+          <rect x="0" y="2" width="20" height="16" rx="3" fill="#1f2937" />
+          <rect x="-6" y="-2" width="32" height="22" rx="4" fill="#111827" />
+        </g>
+        <g id="rightPlates" transform="translate(160,18)">
+          <rect x="0" y="2" width="20" height="16" rx="3" fill="#1f2937" />
+          <rect x="-6" y="-2" width="32" height="22" rx="4" fill="#111827" />
+        </g>
+      </g>
+    </svg>
+
+    <!-- Kettlebell (simple) -->
+    <svg id="kettle" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(0,5)">
+        <circle cx="60" cy="50" r="28" fill="#0b1220" stroke="#111827" stroke-width="2" />
+        <rect x="42" y="18" width="36" height="18" rx="9" fill="#111827" />
+      </g>
+    </svg>
+
+    <!-- Barbell plate spinning -->
+    <svg id="plate" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(10,10)">
+        <circle cx="40" cy="40" r="28" fill="#0e1620" stroke="#1b2733" stroke-width="4" />
+        <circle cx="40" cy="40" r="10" fill="#07121a" />
+      </g>
+    </svg>
+  </div>
+  <p style="color:var(--muted);font-size:13px">Animations trigger on load — use Play/Pause to control. Edit text/photo to personalize.</p>
+</div>
+
+  </div>  <main>
+    <section class="card routine">
+      <h2>Workout Routine (Week 1–4 Foundation)</h2>
+      <div class="day">
+        <strong>Day 1 – Upper (Push Focus)</strong>
+        <ul>
+          <li>Bench Press – 4×6–8</li>
+          <li>Overhead Press – 3×8</li>
+          <li>Incline Dumbbell Press – 3×10–12</li>
+          <li>Dumbbell Lateral Raise – 3×12–15</li>
+          <li>Tricep Dips or Rope Pushdowns – 3×12</li>
+        </ul>
+      </div>
+      <div class="day">
+        <strong>Day 2 – Lower (Squat Focus)</strong>
+        <ul>
+          <li>Back Squat – 4×6–8</li>
+          <li>Bulgarian Split Squat – 3×8–10 each leg</li>
+          <li>Romanian Deadlift – 3×8–10</li>
+          <li>Leg Press – 3×12</li>
+          <li>Hanging Knee Raises – 3×15</li>
+        </ul>
+      </div>
+      <div class="day">
+        <strong>Day 4 – Upper (Pull Focus)</strong>
+        <ul>
+          <li>Pull-Ups – 4×6–8</li>
+          <li>Barbell Row – 3×8</li>
+          <li>Lat Pulldown – 3×10</li>
+          <li>Face Pulls – 3×12–15</li>
+          <li>Bicep Barbell Curl – 3×10–12</li>
+        </ul>
+      </div>
+      <div class="day">
+        <strong>Day 5 – Lower (Deadlift Focus)</strong>
+        <ul>
+          <li>Deadlift – 4×4–6</li>
+          <li>Front Squat – 3×6–8</li>
+          <li>Hip Thrust – 3×8–10</li>
+          <li>Walking Lunges – 3×12 each leg</li>
+          <li>Calf Raises – 3×15–20</li>
+        </ul>
+      </div>
+      <div class="day">
+        <strong>Day 6 – Full Body / Conditioning</strong>
+        <ul>
+          <li>Push Press – 3×6</li>
+          <li>Pull-Ups – 3×8</li>
+          <li>Kettlebell Swings – 3×15</li>
+          <li>Farmer Carries – 3×40m</li>
+          <li>Sled or Row Intervals – 6×30s/90s</li>
+        </ul>
+      </div><h3>Progression Rules</h3>
+  <p style="color:var(--muted)">Add small weight weekly if you hit the top reps. Deload every 4th week (reduce ~20%).</p>
+
+  <h3>Diet Plan (Sample — Gym Boy Energy)</h3>
+  <ul>
+    <li>Breakfast: Oats, 4 egg whites + 1 whole egg, banana</li>
+    <li>Mid-morning: Greek yogurt, nuts</li>
+    <li>Lunch: Chicken breast, brown rice, veggies</li>
+    <li>Pre-workout: Rice cake + peanut butter or a scoop whey</li>
+    <li>Post-workout: Whey shake + banana</li>
+    <li>Dinner: Salmon or lean beef, sweet potato, salad</li>
+    <li>Before bed: Cottage cheese / casein or a small protein snack</li>
+  </ul>
+</section>
+
+<aside class="card">
+  <h2>Daily Check-in</h2>
+  <div class="checkin">
+    <label>Day / Date <input id="check_date" type="date" /></label>
+    <label>Workout (short) <input id="check_workout" placeholder="e.g. Day 1 - Bench" /></label>
+    <label>Top sets (weight × reps) <input id="check_sets" placeholder="e.g. Bench 100kg x 6" /></label>
+    <label>RPE (1–10) <input id="check_rpe" type="number" min="1" max="10" /></label>
+    <label>Notes <textarea id="check_notes" rows="3"></textarea></label>
+    <button id="saveCheck">Save Check-in</button>
+    <button id="exportChecks">Export CSV</button>
+    <div class="history" id="history"></div>
+  </div>
+</aside>
+
+  </main>  <footer>Made for you — edit text & photos directly. Save the file and open it on mobile or host online.</footer>  <script>
+    // ========== Utilities: localSave ============
+    const LS_KEY = 'gymboy_profile_v1'
+    function saveAll(){
+      const data = {
+        title: document.getElementById('title').innerText,
+        subtitle: document.getElementById('subtitle').innerText,
+        name: document.getElementById('yourName').innerText,
+        bio: document.getElementById('shortBio').innerText,
+        avatar: document.getElementById('avatarImg').src || '',
+        checks: JSON.parse(localStorage.getItem('checks')||'[]')
+      }
+      localStorage.setItem(LS_KEY, JSON.stringify(data))
+    }
+    function loadAll(){
+      const raw = localStorage.getItem(LS_KEY)
+      if(!raw) return
+      try{
+        const d = JSON.parse(raw)
+        if(d.title) document.getElementById('title').innerText = d.title
+        if(d.subtitle) document.getElementById('subtitle').innerText = d.subtitle
+        if(d.name) document.getElementById('yourName').innerText = d.name
+        if(d.bio) document.getElementById('shortBio').innerText = d.bio
+        if(d.avatar){
+          document.getElementById('avatarImg').src = d.avatar
+          document.getElementById('avatarImg').style.display = 'block'
+          document.getElementById('avatarInit').style.display = 'none'
+        }
+        if(d.checks){
+          localStorage.setItem('checks', JSON.stringify(d.checks))
+          renderHistory()
+        }
+      }catch(e){console.warn(e)}
+    }
+
+    // save on blur of editable fields
+    ['title','subtitle','yourName','shortBio'].forEach(id=>{
+      document.getElementById(id).addEventListener('input', saveAll)
+    })
+
+    // ========== Photo upload ============
+    const photoInput = document.getElementById('photoInput')
+    photoInput.addEventListener('change', e=>{
+      const f = e.target.files[0]
+      if(!f) return
+      const reader = new FileReader()
+      reader.onload = function(ev){
+        document.getElementById('avatarImg').src = ev.target.result
+        document.getElementById('avatarImg').style.display = 'block'
+        document.getElementById('avatarInit').style.display = 'none'
+        saveAll()
+      }
+      reader.readAsDataURL(f)
+    })
+
+    // ========== Animations using GSAP ============
+    const db = document.getElementById('dumbbell')
+    const kettle = document.getElementById('kettle')
+    const leftPlates = document.getElementById('leftPlates')
+    const rightPlates = document.getElementById('rightPlates')
+    const plate = document.getElementById('plate')
+
+    // main looping timeline for subtle motion
+    const loopTl = gsap.timeline({repeat:-1, defaults:{ease:'sine.inOut'}})
+    loopTl.to(kettle, {y:-8, duration:1.2, yoyo:true, repeat:1})
+    loopTl.to(db, {rotation:6, transformOrigin:'50% 50%', duration:0.7}, 0)
+    loopTl.to(db, {rotation:-6, duration:0.7}, '+=0.05')
+
+    // plates micro-movement
+    gsap.to([leftPlates, rightPlates], {yoyo:true, repeat:-1, x:'+=4', duration:1.1, stagger:0.15})
+    gsap.to(plate, {rotation:360, transformOrigin:'50% 50%', duration:8, repeat:-1, ease:'none'})
+
+    // intro sequence (staggered in)
+    const introTl = gsap.timeline({defaults:{duration:0.7, ease:'power3.out'}})
+    introTl.from('#title',{y:20, opacity:0})
+           .from('#subtitle',{y:12, opacity:0}, '-=0.45')
+           .from('.profile',{y:20, opacity:0}, '-=0.45')
+           .from('.equip-wrap',{y:20, opacity:0, stagger:0.08}, '-=0.4')
+
+    // routine items slide-in stagger
+    gsap.to('.routine .day',{opacity:1, x:0, duration:0.6, stagger:0.12, delay:0.6, ease:'power2.out'})
+
+    // avatar pulse on idle
+    const avatar = document.querySelector('.avatar')
+    gsap.to(avatar,{scale:1.02, yoyo:true, repeat:-1, duration:2.6, ease:'sine.inOut', delay:1.2})
+
+    // controls
+    document.getElementById('playAnims').addEventListener('click', ()=>{loopTl.play(); avatar && gsap.globalTimeline.play()})
+    document.getElementById('pauseAnims').addEventListener('click', ()=>{loopTl.pause(); avatar && gsap.globalTimeline.pause()})
+
+    // play on load
+    window.addEventListener('load', ()=>{loopTl.play(); introTl.play(); loadAll(); renderHistory()})
+
+    // ========== Check-ins ============
+    function getChecks(){return JSON.parse(localStorage.getItem('checks')||'[]')}
+    function saveCheck(obj){
+      const arr = getChecks(); arr.unshift(obj); localStorage.setItem('checks', JSON.stringify(arr)); renderHistory(); saveAll();
+    }
+    function renderHistory(){
+      const list = getChecks(); const wrap = document.getElementById('history'); wrap.innerHTML = '';
+      if(!list.length){wrap.innerHTML='<div style="color:var(--muted)">No check-ins yet</div>';return}
+      list.slice(0,50).forEach(it=>{
+        const el = document.createElement('div'); el.style.borderBottom='1px solid rgba(255,255,255,0.03)'; el.style.padding='8px 0'
+        el.innerHTML = `<strong>${it.date} — ${it.workout}</strong><div style="color:var(--muted);font-size:13px">${it.sets} • RPE ${it.rpe}</div><div style="font-size:13px">${it.notes||''}</div>`
+        wrap.appendChild(el)
+      })
+    }
+    document.getElementById('saveCheck').addEventListener('click', ()=>{
+      const d = document.getElementById('check_date').value || new Date().toISOString().slice(0,10)
+      const obj = {date:d, workout:document.getElementById('check_workout').value, sets:document.getElementById('check_sets').value, rpe:document.getElementById('check_rpe').value, notes:document.getElementById('check_notes').value}
+      saveCheck(obj)
+      // clear small inputs
+      document.getElementById('check_workout').value=''
+      document.getElementById('check_sets').value=''
+      document.getElementById('check_rpe').value=''
+      document.getElementById('check_notes').value=''
+    })
+
+    document.getElementById('exportChecks').addEventListener('click', ()=>{
+      const arr = getChecks(); if(!arr.length) return alert('No checks to export')
+      const csv = ['date,workout,sets,rpe,notes', ...arr.map(a=>`${a.date},"${(a.workout||'').replace(/"/g,'""')}","${(a.sets||'').replace(/"/g,'""')}",${a.rpe},"${(a.notes||'').replace(/"/g,'""')}"`)].join('
+')
+      const blob = new Blob([csv], {type:'text/csv'})
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download='checks.csv'; a.click(); URL.revokeObjectURL(url)
+    })
+
+    document.getElementById('clearData').addEventListener('click', ()=>{if(confirm('Clear saved profile & checks?')){localStorage.clear();location.reload()}})
+
+    // download page: allow user to save as HTML file
+    document.getElementById('downloadBtn').addEventListener('click', ()=>{
+      const html = '<!doctype html>' + '
+' + document.documentElement.outerHTML
+      const blob = new Blob([html], {type:'text/html'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='gymboy_profile.html'; a.click(); URL.revokeObjectURL(url)
+    })
+
+    // autosave checks into profile save
+    window.addEventListener('beforeunload', saveAll)
+  </script></body>
+  </html>
